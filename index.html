@@ -2,7 +2,7 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matlogg</title>
 <meta name="theme-color" content="#d83a1f">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,13 +11,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15120f);--ink:light-dark(#1d1915,#f3ede6);--soft:light-dark(#6b625a,#b3a99f);--box:light-dark(#f4efe9,#241f1a);--line:light-dark(#e4ddd4,#3a332c);--acc:light-dark(#d83a1f,#ff6a4d);--on:#ffffff;--wine:light-dark(#7a1f3d,#c04a72)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
-h2{font-size:20px;margin:0 0 12px;line-height:1.2}
+:root{color-scheme:light dark;--bg:light-dark(#faf8f5,#121010);--card:light-dark(#ffffff,#1d1a18);--ink:light-dark(#1d1915,#f3ede6);--soft:light-dark(#71675e,#aaa097);--box:light-dark(#f1ece6,#2a2522);--line:light-dark(#e8e1d8,#332d29);--acc:light-dark(#d83a1f,#ff6a4d);--acc2:light-dark(#b52f17,#e5553a);--on:#ffffff;--wine:light-dark(#7a1f3d,#c04a72);--ok:light-dark(#2f7d4f,#5cc58a);--warn:light-dark(#b7791f,#e8b04a);--shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.06)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;overscroll-behavior-y:none}
+main{max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+h2{font-size:19px;margin:0;line-height:1.2;font-weight:700}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:600}
+button,label{user-select:none;-webkit-user-select:none}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:600;transition:transform .12s ease,background-color .15s ease,opacity .15s}
+button:active,.press:active{transform:scale(.96)}
 button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 [hidden]{display:none!important}
@@ -28,24 +31,32 @@ button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-off
 <main>
 
 <style>
-header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
-header h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
-#today{color:var(--soft);font-size:15px;text-align:end}
-#status{font-size:14px;color:var(--soft);min-height:20px;margin:0 0 8px}
-#status.err{color:var(--acc);font-weight:600}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:6px 0 18px}
+header h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+#today{color:var(--soft);font-size:15px;margin-top:4px}
+#sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft);background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:6px 12px 6px 10px;min-height:32px;white-space:nowrap}
+#sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);transition:background-color .2s}
+#sync.busy i{background:var(--warn);animation:pulse 1s ease-in-out infinite}
+#sync.off i{background:var(--warn)}
+#sync.err i{background:var(--acc)}
+@keyframes pulse{50%{opacity:.35}}
 </style>
-<header><h1>Matlogg</h1><div id="today"></div></header>
-<p id="status" role="status"></p>
+<header>
+  <div><h1>Matlogg</h1><div id="today"></div></div>
+  <button id="sync" type="button" aria-live="polite"><i></i><span>Lagret</span></button>
+</header>
 
 <style>
-#setup{background:var(--box);border-radius:20px;padding:16px}
-#setup p{margin:0 0 10px}
+#setup{background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:18px}
+#setup p{margin:8px 0 12px;color:var(--soft)}
 #setup input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);margin-bottom:10px}
 #setup button{background:var(--acc);color:var(--on);width:100%}
+#setupMsg{color:var(--acc);font-weight:600;font-size:14px;min-height:20px;margin:0 0 6px}
 </style>
 <form id="setup" hidden autocomplete="off">
   <h2>Koble til</h2>
   <p>Lim inn GitHub-tokenet som har skrivetilgang til logg-data. Det lagres bare på denne telefonen.</p>
+  <p id="setupMsg" role="status"></p>
   <label for="tok" class="sr">Token</label>
   <input id="tok" type="password" placeholder="github_pat_…" autocapitalize="off" spellcheck="false">
   <button type="submit" id="tokBtn">Lagre og koble til</button>
@@ -53,16 +64,19 @@ header h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 
 <div id="app" hidden>
 <style>
-#cam{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--acc);color:var(--on);border-radius:22px;min-height:190px;padding:20px;text-align:center;cursor:pointer;font-size:22px;font-weight:700}
-#cam svg{width:64px;height:64px}
+#cam{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:var(--on);border-radius:24px;min-height:180px;padding:20px;text-align:center;cursor:pointer;font-size:21px;font-weight:700;box-shadow:0 6px 20px rgb(216 58 31/.28);transition:transform .12s ease,background-color .15s}
+#cam:active{transform:scale(.97);background:var(--acc2)}
+#cam svg{width:58px;height:58px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-.ghost{background:var(--box);flex:1 1 140px;display:flex;align-items:center;justify-content:center;border-radius:14px;min-height:48px;font-weight:600;cursor:pointer}
-#draft{display:none;background:var(--box);border-radius:20px;padding:14px;margin-top:12px}
-#draft.on{display:block}
-#draft img{width:100%;max-height:300px;object-fit:cover;border-radius:14px;display:block;margin-bottom:10px}
+.ghost{background:var(--card);box-shadow:var(--shadow);flex:1 1 140px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;min-height:50px;font-weight:600;cursor:pointer;transition:transform .12s ease}
+.ghost svg{width:20px;height:20px;color:var(--soft)}
+#draft{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .25s ease,opacity .2s,margin .25s;margin-top:0}
+#draft.on{grid-template-rows:1fr;opacity:1;margin-top:12px}
+#draft>div{overflow:hidden}
+#draft .in{background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:12px}
+#draft img{width:100%;max-height:280px;object-fit:cover;border-radius:14px;display:block;margin-bottom:10px}
 #draft input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .go{background:var(--acc);color:var(--on);flex:2 1 160px}
-.go:disabled{opacity:.6}
 .no{background:transparent;border:1px solid var(--line);flex:1 1 100px}
 </style>
 <section aria-label="Logg mat">
@@ -72,62 +86,76 @@ header h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
     <input id="camIn" class="sr" type="file" accept="image/*" capture="environment">
   </label>
   <div class="row">
-    <label class="ghost">Fra galleriet<input id="galIn" class="sr" type="file" accept="image/*"></label>
-    <button class="ghost" id="textOnly" type="button">Bare tekst</button>
+    <label class="ghost press"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Fra galleriet<input id="galIn" class="sr" type="file" accept="image/*"></label>
+    <button class="ghost" id="textOnly" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Bare tekst</button>
   </div>
-  <form id="draft" autocomplete="off">
+  <form id="draft" autocomplete="off"><div><div class="in">
     <img id="prev" alt="Forhåndsvisning av bildet">
     <label for="note" class="sr">Beskrivelse</label>
-    <input id="note" type="text" placeholder="Hva er det? F.eks. 3 egg, bacon, 2 brødskiver" maxlength="300">
+    <input id="note" type="text" placeholder="Hva er det? F.eks. 3 egg, bacon, 2 brødskiver" maxlength="300" enterkeyhint="done">
     <div class="row"><button class="go" id="save" type="submit">Lagre</button><button class="no" id="cancel" type="button">Avbryt</button></div>
-  </form>
+  </div></div></form>
 </section>
 
 <style>
-#alk{margin-top:28px}
-#alk .head{display:flex;justify-content:space-between;align-items:baseline}
+#alk{margin-top:30px}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
 #drinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
-#drinks button{background:var(--box);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:6px;font-size:15px}
+#drinks button{position:relative;background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:78px;padding:6px;font-size:15px;border-radius:16px}
 #drinks button small{font-weight:500;color:var(--soft);font-size:13px}
-#drinks button:active{background:var(--wine);color:#fff}
-#drinks button:disabled{opacity:.6}
-#undo{background:transparent;border:1px solid var(--line);min-height:40px;font-size:15px}
-#undo:disabled{opacity:.45;cursor:default}
-.hint{font-size:13px;color:var(--soft);margin:8px 0 0}
+#drinks button.pop{animation:pop .32s ease-out}
+#drinks button b{position:absolute;top:6px;right:6px;min-width:22px;height:22px;border-radius:11px;background:var(--wine);color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-variant-numeric:tabular-nums}
+#drinks button b.bump{animation:bump .3s ease-out}
+@keyframes pop{30%{transform:scale(.93);background:var(--wine);color:#fff}100%{transform:scale(1)}}
+@keyframes bump{40%{transform:scale(1.35)}}
+.small{background:transparent;border:1px solid var(--line);min-height:40px;font-size:15px;padding:0 14px}
+.small:disabled{opacity:.4;cursor:default}
+.hint{font-size:13px;color:var(--soft);margin:10px 0 0}
 </style>
 <section id="alk" aria-label="Alkohol">
-  <div class="head"><h2>Alkohol</h2><button id="undo" type="button" disabled>Angre siste</button></div>
+  <div class="head"><h2>Alkohol</h2><button id="undo" class="small" type="button" disabled>Angre siste</button></div>
   <div id="drinks"></div>
   <p class="hint">Én enhet er 12 g alkohol: 0,33 l øl, et glass vin eller 4 cl brennevin. En halvliter øl teller 1,5.</p>
 </section>
 
 <style>
-#log{margin-top:32px}
-#log .head{display:flex;justify-content:space-between;align-items:baseline}
-#reload{background:transparent;border:1px solid var(--line);min-height:40px;font-size:15px}
-.day{margin-bottom:22px}
-.day h3{font-size:15px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;color:var(--soft);font-weight:600}
+#log{margin-top:34px}
+.day{background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:6px 14px;margin-bottom:14px}
+.day h3{font-size:14px;margin:8px 0 4px;display:flex;justify-content:space-between;gap:8px;color:var(--soft);font-weight:600}
 .day h3 span:first-child{color:var(--ink)}
-.e{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.e .th{width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--box);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--soft)}
+.e{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.day h3+.e{border-top:0}
+.e.fresh{animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.e .th{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--box);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--soft);animation:fade .3s ease-out}
+@keyframes fade{from{opacity:0}}
 .e .th.al{background:var(--wine);color:#fff}
-.e .t{font-size:13px;color:var(--soft)}
-.e .n{font-size:16px;overflow-wrap:anywhere;cursor:text}
+.e .t{font-size:13px;color:var(--soft);display:flex;gap:6px;align-items:center}
+.e .t em{font-style:normal;color:var(--warn);font-weight:600}
+.e .n{font-size:16px;overflow-wrap:anywhere;cursor:text;line-height:1.35}
 .e .n.empty{color:var(--soft)}
 .e input{width:100%;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
-.del{background:transparent;min-height:44px;width:44px;padding:0;color:var(--soft);font-size:22px;line-height:1}
+.del{background:transparent;min-height:44px;width:44px;padding:0;color:var(--soft);font-size:22px;line-height:1;border-radius:12px}
 .del.sure{background:var(--acc);color:var(--on);font-size:13px}
-#empty{color:var(--soft)}
-footer{margin-top:28px;font-size:13px;color:var(--soft)}
+#empty{color:var(--soft);background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:18px;margin:0}
+footer{margin-top:24px;font-size:13px;color:var(--soft)}
 footer button{background:transparent;color:var(--soft);text-decoration:underline;padding:0;min-height:44px;font-weight:500}
 </style>
 <section id="log" aria-label="Siste sju dager">
-  <div class="head"><h2>Siste sju dager</h2><button id="reload" type="button">Oppdater</button></div>
+  <div class="head"><h2>Siste sju dager</h2><button id="reload" class="small" type="button">Oppdater</button></div>
   <p id="empty" hidden>Ingenting logget ennå. Ta et bilde av neste måltid.</p>
   <div id="days"></div>
 </section>
 <footer>Lagres i det private repoet logg-data. <button id="logout" type="button">Bytt token</button></footer>
 </div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);opacity:0;display:flex;align-items:center;gap:12px;background:light-dark(#1d1915,#f3ede6);color:light-dark(#fff,#1d1915);border-radius:16px;padding:6px 6px 6px 16px;min-height:52px;width:min(520px,calc(100% - 32px));box-shadow:0 10px 30px rgb(0 0 0/.25);transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .2s;z-index:10}
+#toast.on{transform:translate(-50%,0);opacity:1}
+#toast span{flex:1;font-size:15px;font-weight:500}
+#toast button{background:transparent;color:inherit;font-weight:700;color:light-dark(#ff8f78,#d83a1f)}
+</style>
+<div id="toast" role="status" aria-live="polite"><span></span><button type="button" hidden>Angre</button></div>
 
 </main>
 <script>
@@ -146,11 +174,21 @@ const KIND = Object.fromEntries(DRINKS.map(d => [d[0], d[1]]));
 const UNITS = Object.fromEntries(DRINKS.map(d => [d[0], d[3]]));
 const fmt = n => String(Math.round(n * 10) / 10).replace(".", ",");
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const status = (t, err) => { $("#status").textContent = t || ""; $("#status").className = err ? "err" : ""; };
+const buzz = () => { try { navigator.vibrate?.(12); } catch {} };
+const ls = { get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 let token = ""; try { token = localStorage.getItem("ghToken") || ""; } catch {}
-let days = {}, blob = null, sure = null, editing = null, busy = false;
-const photoUrls = {};
+let days = ls.get("days", {}), queue = ls.get("queue", []);
+let blob = null, sure = null, editing = null, syncing = false, syncErr = "", retry = null;
+const photoUrls = {}, photoReady = {}, memBlobs = {}, fresh = new Set();
+
+/* Photo store on the phone until uploaded */
+const idb = (() => {
+  let p; const open = () => p ??= new Promise((res, rej) => { const r = indexedDB.open("matlogg", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction("photos", mode); const q = fn(t.objectStore("photos")); t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error); }); };
+  return { get: k => tx("readonly", s => s.get(k)), put: (k, v) => tx("readwrite", s => s.put(v, k)), del: k => tx("readwrite", s => s.delete(k)) };
+})();
+const getBlob = async id => memBlobs[id] || await idb.get(id).catch(() => null);
 
 /* GitHub */
 const b64 = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
@@ -161,9 +199,8 @@ async function gh(path, opts = {}) {
   return fetch(API + path, { method: opts.method || "GET", headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: "no-store" });
 }
 async function fail(r, what) {
-  if (r.status === 401) throw new Error("Tokenet er ugyldig eller utløpt. Trykk «Bytt token».");
-  if (r.status === 403 || r.status === 404) throw new Error(what + ": mangler tilgang (" + r.status + "). Sjekk at tokenet har Contents: Read and write på logg-data.");
-  throw new Error(what + " feilet (" + r.status + ")");
+  const e = new Error(r.status === 401 ? "Tokenet er ugyldig eller utløpt. Trykk «Bytt token» nederst." : r.status === 403 || r.status === 404 ? "Tokenet mangler tilgang til logg-data (" + r.status + ")." : what + " feilet (" + r.status + ").");
+  e.hard = [401, 403, 404].includes(r.status); throw e;
 }
 async function getDay(date) {
   const r = await gh("days/" + date + ".json");
@@ -173,71 +210,143 @@ async function getDay(date) {
   return { sha: j.sha, data: JSON.parse(unb64(j.content)) };
 }
 async function mutateDay(date, fn, msg) {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const { sha, data } = await getDay(date);
-    fn(data);
-    data.entries.sort((a, b) => a.ts - b.ts);
+    fn(data); data.entries.sort((a, b) => a.ts - b.ts);
     const body = { message: msg, content: b64(new TextEncoder().encode(JSON.stringify(data, null, 2) + "\n")) };
     if (sha) body.sha = sha;
     const r = await gh("days/" + date + ".json", { method: "PUT", body });
-    if (r.ok) { days[date] = data; return data; }
+    if (r.ok) return data;
     if (r.status !== 409 && r.status !== 422) await fail(r, "Lagring");
   }
-  throw new Error("Lagring kolliderte flere ganger. Prøv igjen.");
+  throw new Error("Lagring kolliderte. Prøver igjen.");
 }
 async function putPhoto(path, file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const r = await gh(path, { method: "PUT", body: { message: "Bilde " + path, content: b64(bytes) } });
-  if (!r.ok) await fail(r, "Opplasting av bilde");
+  if (!r.ok && r.status !== 422) await fail(r, "Opplasting av bilde");
 }
 async function deletePhoto(path) {
   const r = await gh(path); if (!r.ok) return;
   const j = await r.json();
   await gh(path, { method: "DELETE", body: { message: "Slett " + path, sha: j.sha } });
 }
-async function loadPhoto(path) {
+async function loadPhoto(path, id) {
   if (photoUrls[path]) return photoUrls[path];
+  const local = await getBlob(id);
+  if (local) return photoUrls[path] = URL.createObjectURL(local);
   const r = await gh(path, { accept: "application/vnd.github.raw+json" });
   if (!r.ok) return null;
   return photoUrls[path] = URL.createObjectURL(await r.blob());
+}
+
+/* Local first: every change applies at once, then syncs */
+function applyOp(d, op) {
+  const day = d[op.date] ??= { date: op.date, entries: [] };
+  if (op.kind === "add" && !day.entries.some(x => x.id === op.entry.id)) { day.entries.push({ ...op.entry }); day.entries.sort((a, b) => a.ts - b.ts); }
+  if (op.kind === "del") day.entries = day.entries.filter(x => x.id !== op.id);
+  if (op.kind === "edit") { const x = day.entries.find(y => y.id === op.id); if (x) x.note = op.note; }
+}
+function persist() {
+  const keep = new Set(Array.from({ length: 8 }, (_, i) => dkey(Date.now() - i * 864e5)));
+  for (const k of Object.keys(days)) if (!keep.has(k) && !queue.some(o => o.date === k)) delete days[k];
+  ls.set("days", days); ls.set("queue", queue);
+}
+function enqueue(op) { applyOp(days, op); queue.push(op); persist(); render(); sync(); }
+async function pushOp(op) {
+  if (op.kind === "add") {
+    const e = op.entry;
+    if (e.photo) {
+      await photoReady[e.id];
+      const b = await getBlob(e.id);
+      if (b) { await putPhoto(e.photo, b); delete memBlobs[e.id]; idb.del(e.id).catch(() => {}); }
+    }
+    return mutateDay(op.date, d => { if (!d.entries.some(x => x.id === e.id)) d.entries.push(e); }, (e.type === "mat" ? "Mat " : "Alkohol ") + op.date + " " + e.time);
+  }
+  if (op.kind === "del") {
+    const data = await mutateDay(op.date, d => { d.entries = d.entries.filter(x => x.id !== op.id); }, "Slett " + op.date);
+    if (op.photo) { delete memBlobs[op.id]; idb.del(op.id).catch(() => {}); deletePhoto(op.photo).catch(() => {}); }
+    return data;
+  }
+  return mutateDay(op.date, d => { const x = d.entries.find(y => y.id === op.id); if (x) x.note = op.note; }, "Endre " + op.date);
+}
+async function sync() {
+  if (syncing || !token) return;
+  syncing = true; clearTimeout(retry); syncErr = ""; dot();
+  while (queue.length) {
+    const op = queue[0];
+    try {
+      const server = await pushOp(op);
+      queue.shift();
+      days[op.date] = server;
+      queue.filter(o => o.date === op.date).forEach(o => applyOp(days, o));
+      persist();
+    } catch (err) {
+      syncErr = err.hard ? err.message : navigator.onLine === false || err instanceof TypeError ? "off" : err.message;
+      break;
+    }
+  }
+  syncing = false; dot(); if (!editing) render();
+  if (queue.length && !(syncErr && syncErr !== "off" && syncErr.includes("Tokenet"))) retry = setTimeout(sync, 15000);
+}
+function dot() {
+  const s = $("#sync"), t = s.querySelector("span");
+  s.className = syncErr && syncErr !== "off" ? "err" : syncErr === "off" ? "off" : syncing || queue.length ? "busy" : "";
+  t.textContent = s.className === "err" ? "Feil" : s.className === "off" ? "Venter på nett · " + queue.length : s.className === "busy" ? "Lagrer …" : "Lagret";
+}
+$("#sync").addEventListener("click", () => { if (syncErr && syncErr !== "off") toast(syncErr); else if (queue.length) { toast("Sender " + queue.length + " endring(er) …"); sync(); } else toast("Alt er lagret i logg-data."); });
+addEventListener("online", sync);
+
+/* Toast */
+let toastT = null;
+function toast(text, undo) {
+  const el = $("#toast"), b = el.querySelector("button");
+  el.querySelector("span").textContent = text;
+  b.hidden = !undo; b.onclick = () => { undo(); el.classList.remove("on"); };
+  el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), undo ? 4500 : 2600);
 }
 
 /* View */
 function render() {
   const t = dkey(Date.now());
   $("#today").textContent = new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" });
-  $("#undo").disabled = busy || !(days[t]?.entries || []).some(r => r.type === "alkohol");
+  const todays = days[t]?.entries || [];
+  $("#undo").disabled = !todays.some(r => r.type === "alkohol");
+  document.querySelectorAll("#drinks button").forEach(b => {
+    const n = todays.filter(r => r.type === "alkohol" && r.kind === b.dataset.k).length, badge = b.querySelector("b");
+    badge.hidden = !n; if (badge.textContent !== String(n)) { badge.textContent = n; if (n) { badge.classList.remove("bump"); void badge.offsetWidth; badge.classList.add("bump"); } }
+  });
+  const pend = new Set(queue.map(o => o.entry?.id || o.id));
   const keys = Object.keys(days).filter(k => days[k].entries.length).sort().reverse();
   $("#empty").hidden = keys.length > 0;
   $("#days").innerHTML = keys.map(k => {
     const list = days[k].entries.slice().reverse(), m = list.filter(r => r.type === "mat").length, u = list.filter(r => r.type === "alkohol").reduce((a, r) => a + (r.units || 1), 0);
     return `<div class="day"><h3><span>${esc(dayName(k))}</span><span>${m} mat · ${fmt(u)} enh.</span></h3>` + list.map(r => {
       const al = r.type === "alkohol", ru = r.units || 1;
-      const th = r.photo ? `<img class="th" data-photo="${esc(r.photo)}" alt="Bilde av måltid"${photoUrls[r.photo] ? ` src="${photoUrls[r.photo]}"` : ""}>` : `<div class="th${al ? " al" : ""}">${al ? fmt(ru) : "Tekst"}</div>`;
+      const th = r.photo ? `<img class="th" data-photo="${esc(r.photo)}" data-id="${esc(r.id)}" alt="Bilde av måltid"${photoUrls[r.photo] ? ` src="${photoUrls[r.photo]}"` : ""}>` : `<div class="th${al ? " al" : ""}">${al ? fmt(ru) : "Tekst"}</div>`;
       const txt = al ? (KIND[r.kind] || "Alkohol") + ", " + fmt(ru) + (ru === 1 ? " enhet" : " enheter") : (r.note || "Uten beskrivelse");
-      const n = editing === r.id ? `<input data-edit="${esc(r.id)}" data-date="${k}" value="${esc(r.note)}" maxlength="300" aria-label="Endre beskrivelse">`
+      const n = editing === r.id ? `<input data-edit="${esc(r.id)}" data-date="${k}" value="${esc(r.note)}" maxlength="300" enterkeyhint="done" aria-label="Endre beskrivelse">`
         : `<div class="n${!al && !r.note ? " empty" : ""}" ${al ? "" : `data-open="${esc(r.id)}" role="button" tabindex="0" aria-label="Endre beskrivelse: ${esc(txt)}"`}>${esc(txt)}</div>`;
       const del = sure === r.id ? `<button class="del sure" data-del="${esc(r.id)}" data-date="${k}" type="button">Slett</button>` : `<button class="del" data-ask="${esc(r.id)}" type="button" aria-label="Slett ${esc(txt)}">×</button>`;
-      return `<div class="e"><div>${th}</div><div><div class="t">${esc(r.time || hm(r.ts))}</div>${n}</div>${del}</div>`;
+      return `<div class="e${fresh.has(r.id) ? " fresh" : ""}"><div>${th}</div><div><div class="t">${esc(r.time || hm(r.ts))}${pend.has(r.id) ? "<em>· lagrer</em>" : ""}</div>${n}</div>${del}</div>`;
     }).join("") + `</div>`;
   }).join("");
-  document.querySelectorAll("img[data-photo]:not([src])").forEach(async img => { const u = await loadPhoto(img.dataset.photo); if (u) img.src = u; });
+  fresh.clear();
+  document.querySelectorAll("img[data-photo]:not([src])").forEach(async img => { const u = await loadPhoto(img.dataset.photo, img.dataset.id); if (u) img.src = u; });
   const ed = editing && document.querySelector(`[data-edit="${CSS.escape(editing)}"]`);
   if (ed && document.activeElement !== ed) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
+  dot();
 }
 async function loadWeek() {
-  status("Henter …");
+  if (syncing || queue.length) { sync(); return; }
+  $("#sync").className = "busy"; $("#sync span").textContent = "Henter …";
   try {
     const keys = Array.from({ length: 7 }, (_, i) => dkey(Date.now() - i * 864e5));
     const res = await Promise.all(keys.map(getDay));
-    days = {}; keys.forEach((k, i) => days[k] = res[i].data);
-    status(""); render();
-  } catch (err) { status(err.message, true); }
-}
-async function run(fn) {
-  if (busy) return; busy = true; render();
-  try { await fn(); } catch (err) { status(err.message || String(err), true); }
-  busy = false; render();
+    const next = {}; keys.forEach((k, i) => { if (res[i].data.entries.length) next[k] = res[i].data; });
+    days = next; queue.forEach(o => applyOp(days, o)); persist(); syncErr = "";
+  } catch (err) { syncErr = err.hard ? err.message : "off"; }
+  if (!editing) render(); else dot();
 }
 
 /* Food */
@@ -254,55 +363,51 @@ function openDraft(file) {
   blob = file || null;
   const img = $("#prev");
   if (file) { img.src = URL.createObjectURL(file); img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
-  $("#draft").classList.add("on"); $("#note").value = ""; $("#note").focus({ preventScroll: true });
-  $("#draft").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("#draft").classList.add("on"); $("#note").value = "";
+  setTimeout(() => { $("#note").focus({ preventScroll: true }); $("#draft").scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
 }
-function closeDraft() { blob = null; $("#draft").classList.remove("on"); $("#camIn").value = ""; $("#galIn").value = ""; }
+function closeDraft() { blob = null; $("#draft").classList.remove("on"); $("#camIn").value = ""; $("#galIn").value = ""; $("#note").blur(); }
 $("#camIn").addEventListener("change", e => e.target.files[0] && openDraft(e.target.files[0]));
 $("#galIn").addEventListener("change", e => e.target.files[0] && openDraft(e.target.files[0]));
 $("#textOnly").addEventListener("click", () => openDraft(null));
 $("#cancel").addEventListener("click", closeDraft);
-$("#draft").addEventListener("submit", async e => {
+$("#draft").addEventListener("submit", e => {
   e.preventDefault();
-  const note = $("#note").value.trim();
-  if (!blob && !note) { $("#note").focus(); return; }
-  const btn = $("#save"); btn.disabled = true; btn.textContent = "Lagrer …";
-  try {
-    const ts = Date.now(), date = dkey(ts), id = newId(); let photo = null;
-    if (blob) { const small = await shrink(blob); photo = "photos/" + date + "/" + id + ".jpg"; await putPhoto(photo, small); photoUrls[photo] = URL.createObjectURL(small); }
-    await mutateDay(date, d => d.entries.push({ id, type: "mat", ts, time: hm(ts), tz: tz(), note, photo }), "Mat " + date + " " + hm(ts));
-    closeDraft(); status("Lagret " + hm(ts) + "."); render();
-  } catch (err) { status("Ikke lagret: " + (err.message || err), true); }
-  btn.disabled = false; btn.textContent = "Lagre";
+  const note = $("#note").value.trim(), file = blob;
+  if (!file && !note) { $("#note").focus(); return; }
+  const ts = Date.now(), date = dkey(ts), id = newId(), photo = file ? "photos/" + date + "/" + id + ".jpg" : null;
+  if (file) {
+    photoUrls[photo] = URL.createObjectURL(file);
+    photoReady[id] = shrink(file).then(async small => { memBlobs[id] = small; try { await idb.put(id, small); } catch {} });
+  }
+  closeDraft(); buzz(); fresh.add(id);
+  enqueue({ kind: "add", date, entry: { id, type: "mat", ts, time: hm(ts), tz: tz(), note, photo } });
+  window.scrollTo({ top: $("#log").offsetTop - 12, behavior: "smooth" });
+  toast("Måltid lagret " + hm(ts), () => enqueue({ kind: "del", date, id, photo }));
 });
 
 /* Alcohol */
-$("#drinks").innerHTML = DRINKS.map(([k, n, s]) => `<button type="button" data-k="${k}">${n}<small>${s}</small></button>`).join("");
+$("#drinks").innerHTML = DRINKS.map(([k, n, s]) => `<button type="button" data-k="${k}">${n}<small>${s}</small><b hidden></b></button>`).join("");
 $("#drinks").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]"); if (!b) return;
-  const k = b.dataset.k, ts = Date.now(), date = dkey(ts);
-  run(async () => {
-    await mutateDay(date, d => d.entries.push({ id: newId(), type: "alkohol", kind: k, units: UNITS[k], ts, time: hm(ts), tz: tz() }), "Alkohol " + date + " " + hm(ts));
-    status(KIND[k] + " lagt til " + hm(ts) + ".");
-  });
+  b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); buzz();
+  const k = b.dataset.k, ts = Date.now(), date = dkey(ts), id = newId();
+  fresh.add(id);
+  enqueue({ kind: "add", date, entry: { id, type: "alkohol", kind: k, units: UNITS[k], ts, time: hm(ts), tz: tz() } });
+  toast(KIND[k] + " lagt til " + hm(ts), () => enqueue({ kind: "del", date, id }));
 });
-$("#undo").addEventListener("click", () => run(async () => {
-  const t = dkey(Date.now());
-  await mutateDay(t, d => { const i = d.entries.map(r => r.type).lastIndexOf("alkohol"); if (i >= 0) d.entries.splice(i, 1); }, "Angre alkohol " + t);
-  status("Fjernet siste.");
-}));
+$("#undo").addEventListener("click", () => {
+  const t = dkey(Date.now()), list = days[t]?.entries || [], last = list.filter(r => r.type === "alkohol").pop(); if (!last) return;
+  buzz(); enqueue({ kind: "del", date: t, id: last.id }); toast("Fjernet " + (KIND[last.kind] || "enhet").toLowerCase() + " kl. " + last.time);
+});
 
 /* Log edits */
 $("#days").addEventListener("click", e => {
   const ask = e.target.closest("[data-ask]"), del = e.target.closest("[data-del]"), op = e.target.closest("[data-open]");
-  if (ask) { const id = ask.dataset.ask; sure = id; render(); setTimeout(() => { if (sure === id) { sure = null; render(); } }, 4000); return; }
+  if (ask) { const id = ask.dataset.ask; sure = id; render(); setTimeout(() => { if (sure === id) { sure = null; render(); } }, 3500); return; }
   if (del) {
-    const id = del.dataset.del, date = del.dataset.date, r = days[date].entries.find(x => x.id === id); sure = null;
-    run(async () => {
-      await mutateDay(date, d => { d.entries = d.entries.filter(x => x.id !== id); }, "Slett " + date);
-      if (r?.photo) deletePhoto(r.photo).catch(() => {});
-      status("Slettet.");
-    });
+    const id = del.dataset.del, date = del.dataset.date, r = days[date]?.entries.find(x => x.id === id); sure = null; buzz();
+    enqueue({ kind: "del", date, id, photo: r?.photo || null }); toast("Slettet");
     return;
   }
   if (op) { editing = op.dataset.open; render(); }
@@ -314,30 +419,26 @@ $("#days").addEventListener("keydown", e => {
 $("#days").addEventListener("focusout", e => {
   const ed = e.target.closest("[data-edit]"); if (!ed) return;
   const id = ed.dataset.edit, date = ed.dataset.date, v = ed.value.trim(), r = days[date]?.entries.find(x => x.id === id); editing = null;
-  if (r && v !== (r.note || "")) run(async () => { await mutateDay(date, d => { const x = d.entries.find(y => y.id === id); if (x) x.note = v; }, "Endre " + date); status("Endret."); });
-  else render();
+  if (r && v !== (r.note || "")) { enqueue({ kind: "edit", date, id, note: v }); toast("Endret"); } else render();
 });
-$("#reload").addEventListener("click", loadWeek);
+$("#reload").addEventListener("click", () => { buzz(); loadWeek(); });
 
 /* Token */
-function show() { $("#setup").hidden = !!token; $("#app").hidden = !token; if (token) loadWeek(); }
+function show() { $("#setup").hidden = !!token; $("#app").hidden = !token; $("#sync").hidden = !token; if (token) { render(); loadWeek(); sync(); } }
 $("#setup").addEventListener("submit", async e => {
   e.preventDefault();
   const v = $("#tok").value.trim(); if (!v) return;
-  $("#tokBtn").disabled = true; status("Sjekker tokenet …");
-  token = v;
+  $("#tokBtn").disabled = true; $("#setupMsg").textContent = "Sjekker tokenet …";
   try {
     const r = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO, { headers: { Authorization: "Bearer " + v, Accept: "application/vnd.github+json" }, cache: "no-store" });
     if (!r.ok) throw new Error(r.status === 401 ? "Tokenet ble avvist." : "Tokenet har ikke tilgang til logg-data (" + r.status + ").");
-    const j = await r.json();
-    if (j.permissions && !j.permissions.push) throw new Error("Tokenet kan lese, men ikke skrive. Gi det Contents: Read and write.");
-    try { localStorage.setItem("ghToken", v); } catch {}
-    $("#tok").value = ""; status(""); show();
-  } catch (err) { token = ""; status(err.message, true); }
+    token = v; try { localStorage.setItem("ghToken", v); } catch {}
+    $("#tok").value = ""; $("#setupMsg").textContent = ""; show();
+  } catch (err) { $("#setupMsg").textContent = err.message; }
   $("#tokBtn").disabled = false;
 });
-$("#logout").addEventListener("click", () => { try { localStorage.removeItem("ghToken"); } catch {} token = ""; days = {}; status(""); show(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !busy && !editing && !$("#draft").classList.contains("on")) loadWeek(); });
+$("#logout").addEventListener("click", () => { try { localStorage.removeItem("ghToken"); } catch {} token = ""; syncErr = ""; show(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !editing && !$("#draft").classList.contains("on")) loadWeek(); });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 show();

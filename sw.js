@@ -1,7 +1,20 @@
-// Minimal service worker: makes the app installable. Always uses the network, so updates show at once.
+// Network first, so updates show at once; falls back to the last copy when offline.
+const CACHE = "matlogg-v2";
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
-  e.respondWith(fetch(e.request, { cache: "no-store" }).catch(() => caches.match(e.request)));
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    try {
+      const r = await fetch(e.request, { cache: "no-store" });
+      if (r.ok) (await caches.open(CACHE)).put(e.request, r.clone());
+      return r;
+    } catch {
+      return (await caches.match(e.request)) || (await caches.match("./")) || Response.error();
+    }
+  })());
 });
