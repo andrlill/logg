@@ -2,7 +2,7 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Matlogg</title>
 <meta name="theme-color" content="#d83a1f">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,11 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#faf8f5,#121010);--card:light-dark(#ffffff,#1d1a18);--ink:light-dark(#1d1915,#f3ede6);--soft:light-dark(#71675e,#aaa097);--box:light-dark(#f1ece6,#2a2522);--line:light-dark(#e8e1d8,#332d29);--acc:light-dark(#d83a1f,#ff6a4d);--acc2:light-dark(#b52f17,#e5553a);--on:#ffffff;--wine:light-dark(#7a1f3d,#c04a72);--ok:light-dark(#2f7d4f,#5cc58a);--warn:light-dark(#b7791f,#e8b04a);--shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.06)}
+:root{color-scheme:light dark;--bg:light-dark(#faf8f5,#121010);--card:light-dark(#ffffff,#1d1a18);--ink:light-dark(#1d1915,#f3ede6);--soft:light-dark(#71675e,#aaa097);--box:light-dark(#f1ece6,#2a2522);--line:light-dark(#e8e1d8,#332d29);--acc:light-dark(#d83a1f,#ff6a4d);--acc2:light-dark(#b52f17,#e5553a);--on:#ffffff;--wine:light-dark(#7a1f3d,#c04a72);--warn:light-dark(#b7791f,#e8b04a);--shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.06);--top:max(14px,env(safe-area-inset-top));--bot:max(14px,env(safe-area-inset-bottom))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{touch-action:manipulation}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;overscroll-behavior-y:none}
-main{max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{height:100dvh;max-width:560px;margin:0 auto;padding:var(--top) 16px var(--bot);display:flex;flex-direction:column;gap:12px}
 h2{font-size:19px;margin:0;line-height:1.2;font-weight:700}
 button,input{font:inherit;color:inherit}
 button,label{user-select:none;-webkit-user-select:none}
@@ -31,23 +31,15 @@ button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-off
 <main>
 
 <style>
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:6px 0 18px}
-header h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
-#today{color:var(--soft);font-size:15px;margin-top:4px}
-#sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft);background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:6px 12px 6px 10px;min-height:32px;white-space:nowrap}
-#sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);transition:background-color .2s}
-#sync.busy i{background:var(--warn);animation:pulse 1s ease-in-out infinite}
-#sync.off i{background:var(--warn)}
+#sync{position:fixed;top:var(--top);left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:6px 12px 6px 10px;min-height:32px;white-space:nowrap;animation:fade .2s}
+#sync i{width:8px;height:8px;border-radius:50%;background:var(--warn)}
 #sync.err i{background:var(--acc)}
-@keyframes pulse{50%{opacity:.35}}
+@keyframes fade{from{opacity:0}}
 </style>
-<header>
-  <div><h1>Matlogg</h1><div id="today"></div></div>
-  <button id="sync" type="button" aria-live="polite"><i></i><span>Lagret</span></button>
-</header>
+<button id="sync" type="button" hidden><i></i><span></span></button>
 
 <style>
-#setup{background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:18px}
+#setup{margin:auto 0;background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:18px}
 #setup p{margin:8px 0 12px;color:var(--soft)}
 #setup input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);margin-bottom:10px}
 #setup button{background:var(--acc);color:var(--on);width:100%}
@@ -62,24 +54,31 @@ header h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacin
   <button type="submit" id="tokBtn">Lagre og koble til</button>
 </form>
 
-<div id="app" hidden>
 <style>
-#cam{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:var(--on);border-radius:24px;min-height:180px;padding:20px;text-align:center;cursor:pointer;font-size:21px;font-weight:700;box-shadow:0 6px 20px rgb(216 58 31/.28);transition:transform .12s ease,background-color .15s}
+#app{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+#cam{flex:1;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:var(--on);border-radius:26px;padding:16px;text-align:center;cursor:pointer;font-size:21px;font-weight:700;box-shadow:0 6px 20px rgb(216 58 31/.28);transition:transform .12s ease,background-color .15s}
 #cam:active{transform:scale(.97);background:var(--acc2)}
 #cam svg{width:58px;height:58px}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-.ghost{background:var(--card);box-shadow:var(--shadow);flex:1 1 140px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;min-height:50px;font-weight:600;cursor:pointer;transition:transform .12s ease}
+.row{display:flex;gap:10px}
+.ghost{background:var(--card);box-shadow:var(--shadow);flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;min-height:50px;font-weight:600;cursor:pointer;transition:transform .12s ease}
 .ghost svg{width:20px;height:20px;color:var(--soft)}
-#draft{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .25s ease,opacity .2s,margin .25s;margin-top:0}
-#draft.on{grid-template-rows:1fr;opacity:1;margin-top:12px}
-#draft>div{overflow:hidden}
-#draft .in{background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:12px}
-#draft img{width:100%;max-height:280px;object-fit:cover;border-radius:14px;display:block;margin-bottom:10px}
-#draft input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
-.go{background:var(--acc);color:var(--on);flex:2 1 160px}
-.no{background:transparent;border:1px solid var(--line);flex:1 1 100px}
+.label{font-size:14px;font-weight:600;color:var(--soft);margin:4px 2px -4px}
+#drinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#drinks button{position:relative;background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:64px;padding:4px;font-size:15px;border-radius:16px;line-height:1.3}
+#drinks button small{font-weight:500;color:var(--soft);font-size:12px}
+#drinks button.pop{animation:pop .32s ease-out}
+#drinks button b{position:absolute;top:5px;right:5px;min-width:22px;height:22px;border-radius:11px;background:var(--wine);color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-variant-numeric:tabular-nums}
+#drinks button b.bump{animation:bump .3s ease-out}
+#drinks #undo{background:transparent;box-shadow:none;border:1px dashed var(--line);color:var(--soft)}
+#drinks #undo:disabled{opacity:.4;cursor:default}
+#drinks #undo svg{width:20px;height:20px}
+@keyframes pop{30%{transform:scale(.93);background:var(--wine);color:#fff}100%{transform:scale(1)}}
+@keyframes bump{40%{transform:scale(1.35)}}
+#showLog{background:var(--ink);color:var(--bg);min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px}
+#showLog svg{width:18px;height:18px}
+#showLog span{opacity:.7;font-weight:500}
 </style>
-<section aria-label="Logg mat">
+<div id="app" hidden>
   <label id="cam">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>
     Ta bilde av maten
@@ -89,37 +88,40 @@ header h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacin
     <label class="ghost press"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Fra galleriet<input id="galIn" class="sr" type="file" accept="image/*"></label>
     <button class="ghost" id="textOnly" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Bare tekst</button>
   </div>
-  <form id="draft" autocomplete="off"><div><div class="in">
-    <img id="prev" alt="Forhåndsvisning av bildet">
-    <label for="note" class="sr">Beskrivelse</label>
-    <input id="note" type="text" placeholder="Hva er det? F.eks. 3 egg, bacon, 2 brødskiver" maxlength="300" enterkeyhint="done">
-    <div class="row"><button class="go" id="save" type="submit">Lagre</button><button class="no" id="cancel" type="button">Avbryt</button></div>
-  </div></div></form>
-</section>
-
-<style>
-#alk{margin-top:30px}
-.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
-#drinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
-#drinks button{position:relative;background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:78px;padding:6px;font-size:15px;border-radius:16px}
-#drinks button small{font-weight:500;color:var(--soft);font-size:13px}
-#drinks button.pop{animation:pop .32s ease-out}
-#drinks button b{position:absolute;top:6px;right:6px;min-width:22px;height:22px;border-radius:11px;background:var(--wine);color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-variant-numeric:tabular-nums}
-#drinks button b.bump{animation:bump .3s ease-out}
-@keyframes pop{30%{transform:scale(.93);background:var(--wine);color:#fff}100%{transform:scale(1)}}
-@keyframes bump{40%{transform:scale(1.35)}}
-.small{background:transparent;border:1px solid var(--line);min-height:40px;font-size:15px;padding:0 14px}
-.small:disabled{opacity:.4;cursor:default}
-.hint{font-size:13px;color:var(--soft);margin:10px 0 0}
-</style>
-<section id="alk" aria-label="Alkohol">
-  <div class="head"><h2>Alkohol</h2><button id="undo" class="small" type="button" disabled>Angre siste</button></div>
+  <div class="label">Alkohol</div>
   <div id="drinks"></div>
-  <p class="hint">Én enhet er 12 g alkohol: 0,33 l øl, et glass vin eller 4 cl brennevin. En halvliter øl teller 1,5.</p>
-</section>
+  <button id="showLog" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Vis siste <span id="logCount"></span></button>
+</div>
 
 <style>
-#log{margin-top:34px}
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.4);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+#draft{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;padding:16px 16px var(--bot);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1);z-index:21;box-shadow:0 -8px 30px rgb(0 0 0/.2)}
+#draft.on{transform:none}
+#draft img{width:100%;max-height:38dvh;object-fit:cover;border-radius:16px;display:block;margin-bottom:12px}
+#draft input{width:100%;font-size:16px;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+#draft .row{margin-top:10px}
+.go{background:var(--acc);color:var(--on);flex:2}
+.no{background:transparent;border:1px solid var(--line);flex:1}
+.grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:-6px auto 12px}
+</style>
+<div class="scrim" id="draftScrim"></div>
+<form id="draft" autocomplete="off" aria-label="Nytt måltid">
+  <div class="grip"></div>
+  <img id="prev" alt="Forhåndsvisning av bildet">
+  <label for="note" class="sr">Beskrivelse</label>
+  <input id="note" type="text" placeholder="Hva er det? F.eks. 3 egg, bacon, 2 brødskiver" maxlength="300" enterkeyhint="done">
+  <div class="row"><button class="go" id="save" type="submit">Lagre</button><button class="no" id="cancel" type="button">Avbryt</button></div>
+</form>
+
+<style>
+#sheet{position:fixed;inset:0;max-width:560px;margin:0 auto;background:var(--bg);z-index:15;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.3,1);visibility:hidden}
+#sheet.on{transform:none;visibility:visible}
+#sheet .top{display:flex;align-items:center;gap:8px;padding:var(--top) 12px 10px 16px}
+#sheet .top h2{flex:1}
+.small{background:transparent;border:1px solid var(--line);min-height:40px;font-size:15px;padding:0 14px}
+.x{background:var(--card);box-shadow:var(--shadow);width:44px;padding:0;font-size:22px;line-height:1}
+#scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px calc(24px + var(--bot))}
 .day{background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:6px 14px;margin-bottom:14px}
 .day h3{font-size:14px;margin:8px 0 4px;display:flex;justify-content:space-between;gap:8px;color:var(--soft);font-weight:600}
 .day h3 span:first-child{color:var(--ink)}
@@ -128,7 +130,6 @@ header h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacin
 .e.fresh{animation:in .35s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(-8px)}}
 .e .th{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--box);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--soft);animation:fade .3s ease-out}
-@keyframes fade{from{opacity:0}}
 .e .th.al{background:var(--wine);color:#fff}
 .e .t{font-size:13px;color:var(--soft);display:flex;gap:6px;align-items:center}
 .e .t em{font-style:normal;color:var(--warn);font-weight:600}
@@ -137,23 +138,24 @@ header h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacin
 .e input{width:100%;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
 .del{background:transparent;min-height:44px;width:44px;padding:0;color:var(--soft);font-size:22px;line-height:1;border-radius:12px}
 .del.sure{background:var(--acc);color:var(--on);font-size:13px}
-#empty{color:var(--soft);background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:18px;margin:0}
-footer{margin-top:24px;font-size:13px;color:var(--soft)}
-footer button{background:transparent;color:var(--soft);text-decoration:underline;padding:0;min-height:44px;font-weight:500}
+#empty{color:var(--soft);background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:18px;margin:0 0 14px}
+.hint{font-size:13px;color:var(--soft);margin:4px 2px 0}
+.hint button{background:transparent;color:var(--soft);text-decoration:underline;padding:0;min-height:44px;font-weight:500;font-size:13px}
 </style>
-<section id="log" aria-label="Siste sju dager">
-  <div class="head"><h2>Siste sju dager</h2><button id="reload" class="small" type="button">Oppdater</button></div>
-  <p id="empty" hidden>Ingenting logget ennå. Ta et bilde av neste måltid.</p>
-  <div id="days"></div>
+<section id="sheet" aria-label="Siste sju dager" aria-hidden="true">
+  <div class="top"><h2>Siste sju dager</h2><button id="reload" class="small" type="button">Oppdater</button><button id="closeLog" class="x" type="button" aria-label="Lukk">×</button></div>
+  <div id="scroll">
+    <p id="empty" hidden>Ingenting logget ennå. Ta et bilde av neste måltid.</p>
+    <div id="days"></div>
+    <p class="hint">Én enhet er 12 g alkohol: 0,33 l øl, et glass vin eller 4 cl brennevin. En halvliter øl teller 1,5. Alt lagres i det private repoet logg-data. <button id="logout" type="button">Bytt token</button></p>
+  </div>
 </section>
-<footer>Lagres i det private repoet logg-data. <button id="logout" type="button">Bytt token</button></footer>
-</div>
 
 <style>
-#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);opacity:0;display:flex;align-items:center;gap:12px;background:light-dark(#1d1915,#f3ede6);color:light-dark(#fff,#1d1915);border-radius:16px;padding:6px 6px 6px 16px;min-height:52px;width:min(520px,calc(100% - 32px));box-shadow:0 10px 30px rgb(0 0 0/.25);transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .2s;z-index:10}
+#toast{position:fixed;left:50%;top:var(--top);transform:translate(-50%,-160%);opacity:0;display:flex;align-items:center;gap:12px;background:light-dark(#1d1915,#f3ede6);color:light-dark(#fff,#1d1915);border-radius:16px;padding:6px 6px 6px 16px;min-height:52px;width:min(520px,calc(100% - 32px));box-shadow:0 10px 30px rgb(0 0 0/.25);transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .2s;z-index:30}
 #toast.on{transform:translate(-50%,0);opacity:1}
 #toast span{flex:1;font-size:15px;font-weight:500}
-#toast button{background:transparent;color:inherit;font-weight:700;color:light-dark(#ff8f78,#d83a1f)}
+#toast button{background:transparent;font-weight:700;color:light-dark(#ff8f78,#d83a1f)}
 </style>
 <div id="toast" role="status" aria-live="polite"><span></span><button type="button" hidden>Angre</button></div>
 
@@ -199,7 +201,7 @@ async function gh(path, opts = {}) {
   return fetch(API + path, { method: opts.method || "GET", headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: "no-store" });
 }
 async function fail(r, what) {
-  const e = new Error(r.status === 401 ? "Tokenet er ugyldig eller utløpt. Trykk «Bytt token» nederst." : r.status === 403 || r.status === 404 ? "Tokenet mangler tilgang til logg-data (" + r.status + ")." : what + " feilet (" + r.status + ").");
+  const e = new Error(r.status === 401 ? "Tokenet er ugyldig eller utløpt. Åpne «Vis siste» og trykk «Bytt token»." : r.status === 403 || r.status === 404 ? "Tokenet mangler tilgang til logg-data (" + r.status + ")." : what + " feilet (" + r.status + ").");
   e.hard = [401, 403, 404].includes(r.status); throw e;
 }
 async function getDay(date) {
@@ -272,12 +274,12 @@ async function pushOp(op) {
 }
 async function sync() {
   if (syncing || !token) return;
-  syncing = true; clearTimeout(retry); syncErr = ""; dot();
+  syncing = true; clearTimeout(retry);
   while (queue.length) {
     const op = queue[0];
     try {
       const server = await pushOp(op);
-      queue.shift();
+      queue.shift(); syncErr = "";
       days[op.date] = server;
       queue.filter(o => o.date === op.date).forEach(o => applyOp(days, o));
       persist();
@@ -286,15 +288,18 @@ async function sync() {
       break;
     }
   }
-  syncing = false; dot(); if (!editing) render();
-  if (queue.length && !(syncErr && syncErr !== "off" && syncErr.includes("Tokenet"))) retry = setTimeout(sync, 15000);
+  if (!queue.length) syncErr = "";
+  syncing = false; if (!editing) render(); else dot();
+  if (queue.length && !(syncErr && syncErr.includes("Tokenet"))) retry = setTimeout(sync, 15000);
 }
+/* Only visible when something is wrong */
 function dot() {
-  const s = $("#sync"), t = s.querySelector("span");
-  s.className = syncErr && syncErr !== "off" ? "err" : syncErr === "off" ? "off" : syncing || queue.length ? "busy" : "";
-  t.textContent = s.className === "err" ? "Feil" : s.className === "off" ? "Venter på nett · " + queue.length : s.className === "busy" ? "Lagrer …" : "Lagret";
+  const s = $("#sync"), err = syncErr && syncErr !== "off";
+  s.hidden = !token || !syncErr;
+  s.className = err ? "err" : "";
+  s.querySelector("span").textContent = err ? "Lagring feilet" : "Uten nett · " + queue.length + " venter";
 }
-$("#sync").addEventListener("click", () => { if (syncErr && syncErr !== "off") toast(syncErr); else if (queue.length) { toast("Sender " + queue.length + " endring(er) …"); sync(); } else toast("Alt er lagret i logg-data."); });
+$("#sync").addEventListener("click", () => { if (syncErr && syncErr !== "off") toast(syncErr); else { toast("Sender når nettet er tilbake"); sync(); } });
 addEventListener("online", sync);
 
 /* Toast */
@@ -308,14 +313,13 @@ function toast(text, undo) {
 
 /* View */
 function render() {
-  const t = dkey(Date.now());
-  $("#today").textContent = new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" });
-  const todays = days[t]?.entries || [];
+  const t = dkey(Date.now()), todays = days[t]?.entries || [];
   $("#undo").disabled = !todays.some(r => r.type === "alkohol");
-  document.querySelectorAll("#drinks button").forEach(b => {
+  document.querySelectorAll("#drinks button[data-k]").forEach(b => {
     const n = todays.filter(r => r.type === "alkohol" && r.kind === b.dataset.k).length, badge = b.querySelector("b");
     badge.hidden = !n; if (badge.textContent !== String(n)) { badge.textContent = n; if (n) { badge.classList.remove("bump"); void badge.offsetWidth; badge.classList.add("bump"); } }
   });
+  $("#logCount").textContent = todays.length ? "· " + todays.length + " i dag" : "";
   const pend = new Set(queue.map(o => o.entry?.id || o.id));
   const keys = Object.keys(days).filter(k => days[k].entries.length).sort().reverse();
   $("#empty").hidden = keys.length > 0;
@@ -331,15 +335,14 @@ function render() {
       return `<div class="e${fresh.has(r.id) ? " fresh" : ""}"><div>${th}</div><div><div class="t">${esc(r.time || hm(r.ts))}${pend.has(r.id) ? "<em>· lagrer</em>" : ""}</div>${n}</div>${del}</div>`;
     }).join("") + `</div>`;
   }).join("");
-  fresh.clear();
-  document.querySelectorAll("img[data-photo]:not([src])").forEach(async img => { const u = await loadPhoto(img.dataset.photo, img.dataset.id); if (u) img.src = u; });
+  if ($("#sheet").classList.contains("on")) fresh.clear();
+  if ($("#sheet").classList.contains("on")) document.querySelectorAll("img[data-photo]:not([src])").forEach(async img => { const u = await loadPhoto(img.dataset.photo, img.dataset.id); if (u) img.src = u; });
   const ed = editing && document.querySelector(`[data-edit="${CSS.escape(editing)}"]`);
   if (ed && document.activeElement !== ed) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
   dot();
 }
 async function loadWeek() {
   if (syncing || queue.length) { sync(); return; }
-  $("#sync").className = "busy"; $("#sync span").textContent = "Henter …";
   try {
     const keys = Array.from({ length: 7 }, (_, i) => dkey(Date.now() - i * 864e5));
     const res = await Promise.all(keys.map(getDay));
@@ -348,6 +351,21 @@ async function loadWeek() {
   } catch (err) { syncErr = err.hard ? err.message : "off"; }
   if (!editing) render(); else dot();
 }
+
+/* Panels: the phone's back button closes them */
+const panels = [];
+function openPanel(name, el, scrim) {
+  el.classList.add("on"); scrim?.classList.add("on"); el.setAttribute("aria-hidden", "false");
+  panels.push({ name, el, scrim }); history.pushState({ panel: name }, "");
+}
+function closePanel(fromPop) {
+  const p = panels.pop(); if (!p) return;
+  p.el.classList.remove("on"); p.scrim?.classList.remove("on"); p.el.setAttribute("aria-hidden", "true");
+  if (p.name === "draft") { blob = null; $("#camIn").value = ""; $("#galIn").value = ""; $("#note").blur(); }
+  if (p.name === "log") { editing = null; sure = null; }
+  if (!fromPop) history.back();
+}
+addEventListener("popstate", () => { if (panels.length) closePanel(true); });
 
 /* Food */
 async function shrink(file) {
@@ -363,14 +381,15 @@ function openDraft(file) {
   blob = file || null;
   const img = $("#prev");
   if (file) { img.src = URL.createObjectURL(file); img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
-  $("#draft").classList.add("on"); $("#note").value = "";
-  setTimeout(() => { $("#note").focus({ preventScroll: true }); $("#draft").scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+  $("#note").value = "";
+  openPanel("draft", $("#draft"), $("#draftScrim"));
+  setTimeout(() => $("#note").focus({ preventScroll: true }), 320);
 }
-function closeDraft() { blob = null; $("#draft").classList.remove("on"); $("#camIn").value = ""; $("#galIn").value = ""; $("#note").blur(); }
 $("#camIn").addEventListener("change", e => e.target.files[0] && openDraft(e.target.files[0]));
 $("#galIn").addEventListener("change", e => e.target.files[0] && openDraft(e.target.files[0]));
 $("#textOnly").addEventListener("click", () => openDraft(null));
-$("#cancel").addEventListener("click", closeDraft);
+$("#cancel").addEventListener("click", () => closePanel());
+$("#draftScrim").addEventListener("click", () => closePanel());
 $("#draft").addEventListener("submit", e => {
   e.preventDefault();
   const note = $("#note").value.trim(), file = blob;
@@ -380,14 +399,14 @@ $("#draft").addEventListener("submit", e => {
     photoUrls[photo] = URL.createObjectURL(file);
     photoReady[id] = shrink(file).then(async small => { memBlobs[id] = small; try { await idb.put(id, small); } catch {} });
   }
-  closeDraft(); buzz(); fresh.add(id);
+  closePanel(); buzz(); fresh.add(id);
   enqueue({ kind: "add", date, entry: { id, type: "mat", ts, time: hm(ts), tz: tz(), note, photo } });
-  window.scrollTo({ top: $("#log").offsetTop - 12, behavior: "smooth" });
   toast("Måltid lagret " + hm(ts), () => enqueue({ kind: "del", date, id, photo }));
 });
 
 /* Alcohol */
-$("#drinks").innerHTML = DRINKS.map(([k, n, s]) => `<button type="button" data-k="${k}">${n}<small>${s}</small><b hidden></b></button>`).join("");
+$("#drinks").innerHTML = DRINKS.map(([k, n, s]) => `<button type="button" data-k="${k}">${n}<small>${s}</small><b hidden></b></button>`).join("")
+  + `<button type="button" id="undo" disabled aria-label="Angre siste drikke"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><small>Angre</small></button>`;
 $("#drinks").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]"); if (!b) return;
   b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); buzz();
@@ -401,7 +420,9 @@ $("#undo").addEventListener("click", () => {
   buzz(); enqueue({ kind: "del", date: t, id: last.id }); toast("Fjernet " + (KIND[last.kind] || "enhet").toLowerCase() + " kl. " + last.time);
 });
 
-/* Log edits */
+/* Log */
+$("#showLog").addEventListener("click", () => { openPanel("log", $("#sheet")); $("#scroll").scrollTop = 0; render(); loadWeek(); });
+$("#closeLog").addEventListener("click", () => closePanel());
 $("#days").addEventListener("click", e => {
   const ask = e.target.closest("[data-ask]"), del = e.target.closest("[data-del]"), op = e.target.closest("[data-open]");
   if (ask) { const id = ask.dataset.ask; sure = id; render(); setTimeout(() => { if (sure === id) { sure = null; render(); } }, 3500); return; }
@@ -424,7 +445,7 @@ $("#days").addEventListener("focusout", e => {
 $("#reload").addEventListener("click", () => { buzz(); loadWeek(); });
 
 /* Token */
-function show() { $("#setup").hidden = !!token; $("#app").hidden = !token; $("#sync").hidden = !token; if (token) { render(); loadWeek(); sync(); } }
+function show() { $("#setup").hidden = !!token; $("#app").hidden = !token; if (token) { render(); loadWeek(); sync(); } else dot(); }
 $("#setup").addEventListener("submit", async e => {
   e.preventDefault();
   const v = $("#tok").value.trim(); if (!v) return;
@@ -437,7 +458,7 @@ $("#setup").addEventListener("submit", async e => {
   } catch (err) { $("#setupMsg").textContent = err.message; }
   $("#tokBtn").disabled = false;
 });
-$("#logout").addEventListener("click", () => { try { localStorage.removeItem("ghToken"); } catch {} token = ""; syncErr = ""; show(); });
+$("#logout").addEventListener("click", () => { try { localStorage.removeItem("ghToken"); } catch {} token = ""; syncErr = ""; while (panels.length) closePanel(); show(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !editing && !$("#draft").classList.contains("on")) loadWeek(); });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
