@@ -167,9 +167,11 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad = n => String(n).padStart(2, "0");
 const dkey = t => { const d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const DAY_START = 7; // a day runs 07:00 to 06:59, so a late night counts to the evening before
+const dayOf = t => dkey(t - DAY_START * 36e5);
 const hm = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ""; } };
-const dayName = k => { const [y, m, d] = k.split("-").map(Number); const t = dkey(Date.now()), yd = dkey(Date.now() - 864e5);
+const dayName = k => { const [y, m, d] = k.split("-").map(Number); const t = dayOf(Date.now()), yd = dayOf(Date.now() - 864e5);
   return (k === t ? "I dag, " : k === yd ? "I går, " : "") + new Date(y, m - 1, d).toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" }); };
 const DRINKS = [["ol033", "Øl 0,33", "1 enhet", 1], ["ol05", "Øl 0,5", "1,5 enheter", 1.5], ["vin", "Vin", "glass", 1], ["brennevin", "Sprit", "4 cl", 1], ["annet", "Annet", "1 enhet", 1]];
 const KIND = Object.fromEntries(DRINKS.map(d => [d[0], d[1]]));
@@ -250,7 +252,7 @@ function applyOp(d, op) {
   if (op.kind === "edit") { const x = day.entries.find(y => y.id === op.id); if (x) x.note = op.note; }
 }
 function persist() {
-  const keep = new Set(Array.from({ length: 8 }, (_, i) => dkey(Date.now() - i * 864e5)));
+  const keep = new Set(Array.from({ length: 8 }, (_, i) => dayOf(Date.now() - i * 864e5)));
   for (const k of Object.keys(days)) if (!keep.has(k) && !queue.some(o => o.date === k)) delete days[k];
   ls.set("days", days); ls.set("queue", queue);
 }
@@ -313,7 +315,7 @@ function toast(text, undo) {
 
 /* View */
 function render() {
-  const t = dkey(Date.now()), todays = days[t]?.entries || [];
+  const t = dayOf(Date.now()), todays = days[t]?.entries || [];
   $("#undo").disabled = !todays.some(r => r.type === "alkohol");
   document.querySelectorAll("#drinks button[data-k]").forEach(b => {
     const n = todays.filter(r => r.type === "alkohol" && r.kind === b.dataset.k).length, badge = b.querySelector("b");
@@ -344,7 +346,7 @@ function render() {
 async function loadWeek() {
   if (syncing || queue.length) { sync(); return; }
   try {
-    const keys = Array.from({ length: 7 }, (_, i) => dkey(Date.now() - i * 864e5));
+    const keys = Array.from({ length: 7 }, (_, i) => dayOf(Date.now() - i * 864e5));
     const res = await Promise.all(keys.map(getDay));
     const next = {}; keys.forEach((k, i) => { if (res[i].data.entries.length) next[k] = res[i].data; });
     days = next; queue.forEach(o => applyOp(days, o)); persist(); syncErr = "";
@@ -394,7 +396,7 @@ $("#draft").addEventListener("submit", e => {
   e.preventDefault();
   const note = $("#note").value.trim(), file = blob;
   if (!file && !note) { $("#note").focus(); return; }
-  const ts = Date.now(), date = dkey(ts), id = newId(), photo = file ? "photos/" + date + "/" + id + ".jpg" : null;
+  const ts = Date.now(), date = dayOf(ts), id = newId(), photo = file ? "photos/" + date + "/" + id + ".jpg" : null;
   if (file) {
     photoUrls[photo] = URL.createObjectURL(file);
     photoReady[id] = shrink(file).then(async small => { memBlobs[id] = small; try { await idb.put(id, small); } catch {} });
@@ -410,13 +412,13 @@ $("#drinks").innerHTML = DRINKS.map(([k, n, s]) => `<button type="button" data-k
 $("#drinks").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]"); if (!b) return;
   b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); buzz();
-  const k = b.dataset.k, ts = Date.now(), date = dkey(ts), id = newId();
+  const k = b.dataset.k, ts = Date.now(), date = dayOf(ts), id = newId();
   fresh.add(id);
   enqueue({ kind: "add", date, entry: { id, type: "alkohol", kind: k, units: UNITS[k], ts, time: hm(ts), tz: tz() } });
   toast(KIND[k] + " lagt til " + hm(ts), () => enqueue({ kind: "del", date, id }));
 });
 $("#undo").addEventListener("click", () => {
-  const t = dkey(Date.now()), list = days[t]?.entries || [], last = list.filter(r => r.type === "alkohol").pop(); if (!last) return;
+  const t = dayOf(Date.now()), list = days[t]?.entries || [], last = list.filter(r => r.type === "alkohol").pop(); if (!last) return;
   buzz(); enqueue({ kind: "del", date: t, id: last.id }); toast("Fjernet " + (KIND[last.kind] || "enhet").toLowerCase() + " kl. " + last.time);
 });
 
