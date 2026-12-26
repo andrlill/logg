@@ -74,6 +74,15 @@ button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-off
 #drinks button b.bump{animation:bump .3s ease-out}
 @keyframes pop{30%{transform:scale(.93);background:var(--wine);color:var(--onwine)}100%{transform:scale(1)}}
 @keyframes bump{40%{transform:scale(1.35)}}
+#snack{position:relative;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 14px 6px 8px;border-radius:16px;text-align:start}
+#snack .k{flex:none;width:40px;height:40px;border-radius:12px;background:var(--camfill);color:var(--camink);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+#snack span{flex:none}#snack small{color:var(--soft);font-weight:500;font-size:14px}
+#snack .sub{flex:1;font-size:13px;color:var(--soft);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#snack .cnt{flex:none;min-width:24px;height:24px;border-radius:12px;background:var(--acc);color:var(--on);font-size:12px;line-height:24px;padding:0 7px;text-align:center;font-variant-numeric:tabular-nums}
+#snack .cnt.bump{animation:bump .3s ease-out}
+#snack.pop{animation:popS .32s ease-out}
+@keyframes popS{30%{transform:scale(.96);background:var(--camfill)}100%{transform:scale(1)}}
+@media (max-width:370px){#snack .sub{display:none}}
 #showLog{background:var(--deep);color:var(--ondeep);min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px}
 #showLog svg{width:18px;height:18px}
 #showLog span{opacity:.7;font-weight:500}
@@ -88,6 +97,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-off
     <label class="ghost press"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Fra galleriet<input id="galIn" class="sr" type="file" accept="image/*"></label>
     <button class="ghost" id="textOnly" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Bare tekst</button>
   </div>
+  <button id="snack" type="button"><b class="k">50</b><span>Småbit <small>· 50 kcal</small></span><span class="sub">Saftis, kjeks, sjokoladebit</span><b class="cnt" hidden></b></button>
   <div class="label"><span>Alkohol</span><span id="week"></span></div>
   <div id="drinks"></div>
   <button id="showLog" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Vis siste <span id="logCount"></span></button>
@@ -323,18 +333,19 @@ function render() {
   const [ty, tm, td] = t.split("-").map(Number), monday = dkey(new Date(ty, tm - 1, td - (new Date(ty, tm - 1, td).getDay() + 6) % 7));
   const wk = Object.keys(days).filter(k => k >= monday && k <= t).reduce((a, k) => a + days[k].entries.filter(r => r.type === "alkohol").reduce((b, r) => b + (r.units || 1), 0), 0);
   $("#week").textContent = "Denne uken: " + fmt(wk) + (wk === 1 ? " enhet" : " enheter");
+  { const n = todays.filter(r => r.kcal).length, c = $("#snack .cnt"); c.hidden = !n; if (c.textContent !== String(n)) { c.textContent = n; if (n) { c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); } } }
   $("#logCount").textContent = todays.length ? "· " + todays.length + " i dag" : "";
   const pend = new Set(queue.map(o => o.entry?.id || o.id));
   const keys = Object.keys(days).filter(k => days[k].entries.length).sort().reverse();
   $("#empty").hidden = keys.length > 0;
   $("#days").innerHTML = keys.map(k => {
-    const list = days[k].entries.slice().reverse(), m = list.filter(r => r.type === "mat").length, u = list.filter(r => r.type === "alkohol").reduce((a, r) => a + (r.units || 1), 0);
-    return `<div class="day"><h3><span>${esc(dayName(k))}</span><span>${m} mat · ${fmt(u)} enh.</span></h3>` + list.map(r => {
+    const list = days[k].entries.slice().reverse(), m = list.filter(r => r.type === "mat" && !r.kcal).length, sn = list.filter(r => r.kcal).length, u = list.filter(r => r.type === "alkohol").reduce((a, r) => a + (r.units || 1), 0);
+    return `<div class="day"><h3><span>${esc(dayName(k))}</span><span>${m} mat${sn ? " · " + sn + " småbit" + (sn === 1 ? "" : "er") : ""} · ${fmt(u)} enh.</span></h3>` + list.map(r => {
       const al = r.type === "alkohol", ru = r.units || 1;
-      const th = r.photo ? `<img class="th" data-photo="${esc(r.photo)}" data-id="${esc(r.id)}" alt="Bilde av måltid"${photoUrls[r.photo] ? ` src="${photoUrls[r.photo]}"` : ""}>` : `<div class="th${al ? " al" : ""}">${al ? fmt(ru) : "Tekst"}</div>`;
-      const txt = al ? (KIND[r.kind] || "Alkohol") + ", " + fmt(ru) + (ru === 1 ? " enhet" : " enheter") : (r.note || "Uten beskrivelse");
+      const th = r.photo ? `<img class="th" data-photo="${esc(r.photo)}" data-id="${esc(r.id)}" alt="Bilde av måltid"${photoUrls[r.photo] ? ` src="${photoUrls[r.photo]}"` : ""}>` : `<div class="th${al ? " al" : ""}">${al ? fmt(ru) : r.kcal ? r.kcal : "Tekst"}</div>`;
+      const txt = al ? (KIND[r.kind] || "Alkohol") + ", " + fmt(ru) + (ru === 1 ? " enhet" : " enheter") : r.kcal ? (r.note || "Småbit") + " · " + r.kcal + " kcal" : (r.note || "Uten beskrivelse");
       const n = editing === r.id ? `<input data-edit="${esc(r.id)}" data-date="${k}" value="${esc(r.note)}" maxlength="300" enterkeyhint="done" aria-label="Endre beskrivelse">`
-        : `<div class="n${!al && !r.note ? " empty" : ""}" ${al ? "" : `data-open="${esc(r.id)}" role="button" tabindex="0" aria-label="Endre beskrivelse: ${esc(txt)}"`}>${esc(txt)}</div>`;
+        : `<div class="n${!al && !r.note && !r.kcal ? " empty" : ""}" ${al ? "" : `data-open="${esc(r.id)}" role="button" tabindex="0" aria-label="Endre beskrivelse: ${esc(txt)}"`}>${esc(txt)}</div>`;
       const del = sure === r.id ? `<button class="del sure" data-del="${esc(r.id)}" data-date="${k}" type="button">Slett</button>` : `<button class="del" data-ask="${esc(r.id)}" type="button" aria-label="Slett ${esc(txt)}">×</button>`;
       return `<div class="e${fresh.has(r.id) ? " fresh" : ""}"><div>${th}</div><div><div class="t">${esc(r.time || hm(r.ts))}${pend.has(r.id) ? "<em>· lagrer</em>" : ""}</div>${n}</div>${del}</div>`;
     }).join("") + `</div>`;
@@ -406,6 +417,15 @@ $("#draft").addEventListener("submit", e => {
   closePanel(); buzz(); fresh.add(id);
   enqueue({ kind: "add", date, entry: { id, type: "mat", ts, time: hm(ts), tz: tz(), note, photo } });
   toast("Måltid lagret " + hm(ts), () => enqueue({ kind: "del", date, id, photo }));
+});
+
+/* Snack: one tap, 50 kcal */
+$("#snack").addEventListener("click", () => {
+  const b = $("#snack"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); buzz();
+  const ts = Date.now(), date = dayOf(ts), id = newId();
+  fresh.add(id);
+  enqueue({ kind: "add", date, entry: { id, type: "mat", kind: "snack50", kcal: 50, ts, time: hm(ts), tz: tz(), note: "", photo: null } });
+  toast("Småbit lagt til " + hm(ts), () => enqueue({ kind: "del", date, id }));
 });
 
 /* Alcohol */
